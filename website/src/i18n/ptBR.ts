@@ -150,7 +150,7 @@ const ptBR: Translations = {
     },
     firstStepsTitle: "Primeiros passos",
     firstSteps: [
-      "Abra `http://localhost:8090` e crie a primeira conta. A primeira conta cadastrada vira a de administrador.",
+      "Abra `http://localhost:8090` e entre com `admin@example.com`. A senha foi gerada na primeira execução: leia com `docker exec wolfpack-studio-backend-1 cat /secrets/admin_password`.",
       "Conecte o AMP em Configurações > Conexões AMP, como explicado abaixo.",
       "Cadastre uma credencial de modelo em Configurações > Catálogo de IAs, como explicado abaixo.",
       "Crie um projeto, monte o agente no canvas e compile para Python.",
@@ -173,7 +173,7 @@ const ptBR: Translations = {
     securityTitle: "Notas de segurança",
     security: [
       "Criar instâncias exige acesso ao daemon do Docker: o arquivo Compose monta o `/var/run/docker.sock` no backend do Studio. Isso equivale a acesso de administrador nesta máquina.",
-      "Mantenha a porta presa em `127.0.0.1`, que é o padrão. A primeira conta cadastrada vira a de administrador, então um Studio exposto na rede antes de essa conta existir pode ser tomado por quem chegar primeiro.",
+      "Mantenha a porta presa em `127.0.0.1`, que é o padrão. O Studio não tem cadastro público: a única conta é a do administrador criada na primeira execução, com uma senha aleatória que não sai desta máquina.",
       "Em produção, coloque um proxy reverso com HTTPS na frente do Studio em vez de expor a porta direto.",
       "Na prática, um editor consegue ler as chaves de modelo liberadas para os projetos dele, porque o código do agente roda com a chave no ambiente. Dê esse papel só a quem já poderia usar essas chaves.",
     ],

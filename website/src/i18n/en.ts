@@ -148,7 +148,7 @@ const en = {
     },
     firstStepsTitle: "First steps",
     firstSteps: [
-      "Open `http://localhost:8090` and create the first account. The first account registered becomes the administrator.",
+      "Open `http://localhost:8090` and sign in as `admin@example.com`. The password was generated on the first run: read it with `docker exec wolfpack-studio-backend-1 cat /secrets/admin_password`.",
       "Connect the AMP in Settings > AMP connections, as described below.",
       "Add a model credential in Settings > Model catalog, as described below.",
       "Create a project, build the agent on the canvas and compile it to Python.",
@@ -171,7 +171,7 @@ const en = {
     securityTitle: "Security notes",
     security: [
       "Creating instances requires access to the Docker daemon: the Compose file mounts `/var/run/docker.sock` into the Studio backend. That is equivalent to administrator access on this machine.",
-      "Keep the default binding to `127.0.0.1`. The first account registered becomes the administrator, so a Studio reachable from the network before that account exists can be taken over by anyone who reaches it.",
+      "Keep the default binding to `127.0.0.1`. The Studio has no public sign-up: the only account is the administrator created on the first run, with a random password that never leaves this machine.",
       "For production, put a reverse proxy with HTTPS in front of the Studio instead of exposing its port directly.",
       "An editor can, in practice, read the model keys released to their projects, because the agent code runs with the key in its environment. Grant that role only to people who could already use those keys.",
     ],
