@@ -32,6 +32,7 @@ export default function Layout() {
       path: "/installation",
       children: [
         { label: t.layout.installation, path: "/installation" },
+        { label: t.layout.studioQuickstart, path: "/studio/quickstart" },
       ],
     },
     {
@@ -137,8 +138,8 @@ export default function Layout() {
         <div className="fixed inset-0 z-30 bg-black/50 md:hidden" onClick={() => setSidebarOpen(false)} />
       )}
 
-      <main className="flex-1 overflow-y-auto">
-        <div className="max-w-5xl mx-auto px-6 py-8">
+      <main className="flex-1 min-w-0 overflow-y-auto">
+        <div className="max-w-5xl mx-auto px-6 pt-16 pb-8 md:py-8">
           <Outlet />
         </div>
       </main>

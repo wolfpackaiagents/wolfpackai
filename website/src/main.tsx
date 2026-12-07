@@ -20,6 +20,7 @@ import ConceptObserverFlow from "./pages/ConceptObserverFlow";
 import ConceptAMPControlPlane from "./pages/ConceptAMPControlPlane";
 import ConceptFrameworkOverview from "./pages/ConceptFrameworkOverview";
 import AuthorPage from "./pages/AuthorPage";
+import StudioQuickstart from "./pages/StudioQuickstart";
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
@@ -31,6 +32,7 @@ createRoot(document.getElementById("root")!).render(
             <Route path="/docs" element={<Home />} />
             <Route path="/sobre-o-autor" element={<AuthorPage />} />
             <Route path="/installation" element={<InstallationPage />} />
+            <Route path="/studio/quickstart" element={<StudioQuickstart />} />
             <Route path="/framework/:sectionId" element={<FrameworkSection />} />
             <Route path="/control-plane/first-steps" element={<ControlPlaneFirstSteps />} />
             <Route path="/control-plane/:sectionId" element={<ControlPlaneSection />} />

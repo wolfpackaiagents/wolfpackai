@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { useState, useCallback } from "react";
 import { useI18n, LangToggle } from "../i18n/context";
+import QuickstartSection from "../components/QuickstartSection";
 
 const externalLinks = {
   github: "https://github.com/wolfpackaiagents/wolfpackai",
@@ -72,6 +73,7 @@ export default function LandingPage() {
           </Link>
           <nav className="hidden md:flex items-center gap-7 text-sm text-zinc-400">
             <a href="#platform" className="hover:text-white transition-colors">{t.landing.navPlatform}</a>
+            <a href="#quickstart" className="hover:text-white transition-colors">{t.landing.navQuickstart}</a>
             <a href="#run-anywhere" className="hover:text-white transition-colors">{t.landing.navDeploy}</a>
             <Link to="/docs" className="hover:text-white transition-colors">{t.landing.navDocs}</Link>
             <LangToggle />
@@ -193,6 +195,8 @@ export default function LandingPage() {
               </div>
             </div>
           </section>
+
+          <QuickstartSection />
 
           <section id="run-anywhere" className="pb-24">
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-5"><div><p className="text-sm font-medium text-amber-200">{t.landing.fromLocal}</p><h2 className="mt-3 text-4xl md:text-5xl font-semibold tracking-[-.05em] text-white">{t.landing.chooseEntry}</h2></div><Link to="/installation" className="inline-flex items-center gap-2 text-sm font-medium text-amber-200 hover:text-amber-100">{t.landing.deployGuide} <Arrow /></Link></div>

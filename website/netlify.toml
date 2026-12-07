@@ -2,6 +2,21 @@
   command = "npm run build"
   publish = "dist"
 
+# Os arquivos de instalação (docker compose) são servidos como estão, nunca reescritos para o SPA.
+# Esta regra vem antes do fallback abaixo: a primeira que casa vale.
+[[redirects]]
+  from = "/docker/*"
+  to = "/docker/:splat"
+  status = 200
+  force = true
+
+[[headers]]
+  for = "/docker/*"
+  [headers.values]
+    Content-Type = "text/plain; charset=utf-8"
+    Cache-Control = "public, max-age=300, must-revalidate"
+    X-Content-Type-Options = "nosniff"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

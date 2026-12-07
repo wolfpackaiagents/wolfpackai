@@ -1,0 +1,98 @@
+# Wolfpack AMP (Agent Management Platform): observabilidade, avaliação e operação dos seus agentes.
+#
+# Um comando para subir (precisa de Docker com Compose v2):
+#
+#   curl -fsSL https://wolfpackai.io/docker/amp/docker-compose.yaml | docker compose -p wolfpack-amp -f - up -d
+#
+# Depois:
+#   Interface .......... http://localhost:8080
+#   API ................ http://localhost:8000   (é aqui que os agentes enviam telemetria)
+#   Chave de admin ..... docker exec wolfpack-amp-backend-1 cat /secrets/admin_api_key
+#   Parar .............. docker compose -p wolfpack-amp down
+#   Parar e apagar tudo  docker compose -p wolfpack-amp down -v
+#
+# As chaves (admin, JWT, criptografia dos segredos e senha do banco) são geradas ao acaso na primeira
+# execução, ficam no volume `secrets` e nunca saem da sua máquina. Nada é preciso configurar.
+#
+# Variáveis opcionais: AMP_UI_PORT (8080), AMP_API_PORT (8000), WOLFPACK_AMP_BACKEND_VERSION,
+# WOLFPACK_AMP_FRONTEND_VERSION. Documentação: https://wolfpackai.io/installation
+
+name: wolfpack-amp
+
+services:
+  # Gera as chaves uma única vez; nas execuções seguintes reaproveita as que já existem.
+  secrets:
+    image: alpine:3.20
+    restart: "no"
+    volumes:
+      - secrets:/secrets
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        hex() { head -c "$$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+        [ -s /secrets/postgres_password ] || hex 24 > /secrets/postgres_password
+        [ -s /secrets/jwt_secret ] || hex 32 > /secrets/jwt_secret
+        [ -s /secrets/admin_api_key ] || printf 'wp_admin_%s' "$$(hex 24)" > /secrets/admin_api_key
+        [ -s /secrets/provider_secrets_master_key ] || head -c 32 /dev/urandom | base64 | tr '+/' '-_' | tr -d '\n' > /secrets/provider_secrets_master_key
+        chmod 0444 /secrets/*
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: wolfpack
+      POSTGRES_DB: wolfpack
+      POSTGRES_PASSWORD_FILE: /secrets/postgres_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - secrets:/secrets:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "wolfpack", "-d", "wolfpack"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    image: wolfpackaiagents/wolfpack-amp-backend:${WOLFPACK_AMP_BACKEND_VERSION:-0.1.2}
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      TELEMETRY_STORAGE_BACKEND: postgres
+      RATE_LIMIT_BACKEND: memory
+      WOLFPACK_AUTO_SEED: "0"
+    volumes:
+      - secrets:/secrets:ro
+    command:
+      - sh
+      - -c
+      - |
+        export DATABASE_URL="postgresql+psycopg://wolfpack:$$(cat /secrets/postgres_password)@postgres:5432/wolfpack"
+        export ADMIN_API_KEY="$$(cat /secrets/admin_api_key)"
+        export JWT_SECRET="$$(cat /secrets/jwt_secret)"
+        export PROVIDER_SECRETS_MASTER_KEY="$$(cat /secrets/provider_secrets_master_key)"
+        alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "${AMP_API_PORT:-8000}:8000"
+
+  frontend:
+    image: wolfpackaiagents/wolfpack-amp-frontend:${WOLFPACK_AMP_FRONTEND_VERSION:-0.1.0}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${AMP_UI_PORT:-8080}:80"
+
+volumes:
+  pgdata:
+  secrets:
