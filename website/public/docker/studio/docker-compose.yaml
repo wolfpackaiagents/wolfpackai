@@ -127,9 +127,12 @@ services:
   frontend:
     image: wolfpackaiagents/wolfpack-studio-frontend:${WOLFPACK_STUDIO_VERSION:-0.1.1}
     restart: unless-stopped
+    # Só sobe depois que a conta do administrador existe: quando o comando volta, o login já funciona.
     depends_on:
       backend:
         condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
     environment:
       BACKEND_UPSTREAM: backend:8000
     ports:
