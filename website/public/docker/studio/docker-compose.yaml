@@ -15,6 +15,8 @@
 # Conectar ao AMP (opcional): em Configurações > Conexões AMP use a URL http://host.docker.internal:8000
 # e a chave de administrador do AMP. Detalhes: https://wolfpackai.io/studio/quickstart
 #
+# Inclui a Base de Conhecimento: Qdrant (vetores) e RustFS (documentos, API S3), sem portas no host.
+#
 # As chaves (senha do administrador, JWT, criptografia dos segredos, senha do banco) são geradas ao acaso
 # na primeira execução, ficam no volume `secrets` e nunca saem da sua máquina. Nada é preciso configurar.
 #
@@ -40,7 +42,7 @@ services:
       - |
         set -e
         hex() { head -c "$$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
-        for f in postgres_password jwt_secret secrets_master_key minio_access_key minio_secret_key admin_password; do
+        for f in postgres_password jwt_secret secrets_master_key minio_access_key minio_secret_key qdrant_api_key qdrant_read_api_key admin_password; do
           [ -s "/secrets/$$f" ] || hex 32 > "/secrets/$$f"
         done
         # O que os serviços do Studio carregam no ambiente. Só referências: os valores ficam nos arquivos acima.
@@ -50,6 +52,8 @@ services:
         export SECRETS_MASTER_KEY="$$(cat /secrets/secrets_master_key)"
         export MINIO_ACCESS_KEY="$$(cat /secrets/minio_access_key)"
         export MINIO_SECRET_KEY="$$(cat /secrets/minio_secret_key)"
+        export QDRANT_API_KEY="$$(cat /secrets/qdrant_api_key)"
+        export QDRANT_READ_API_KEY="$$(cat /secrets/qdrant_read_api_key)"
         EOF
         chmod 0444 /secrets/*
 
@@ -72,6 +76,63 @@ services:
       timeout: 5s
       retries: 12
 
+  # Banco vetorial da Base de Conhecimento. Com chave: as instâncias recebem só a chave de leitura.
+  qdrant:
+    image: qdrant/qdrant:v1.19.1
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    entrypoint:
+      - bash
+      - -c
+      - |
+        . /secrets/env.sh
+        export QDRANT__SERVICE__API_KEY="$$QDRANT_API_KEY" QDRANT__SERVICE__READ_ONLY_API_KEY="$$QDRANT_READ_API_KEY"
+        exec ./entrypoint.sh
+    volumes:
+      - qdrantdata:/qdrant/storage
+      - secrets:/secrets:ro
+    networks:
+      - default
+      - instances
+    healthcheck:
+      # A imagem do Qdrant não traz curl nem wget: o bash abre o socket e faz o GET.
+      test:
+        - CMD
+        - bash
+        - -c
+        - >-
+          exec 3<>/dev/tcp/127.0.0.1/6333
+          && printf 'GET /healthz HTTP/1.0\r\nHost: localhost\r\n\r\n' >&3
+          && head -n 1 <&3 | grep -q ' 200 '
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Armazenamento de objetos (API S3) dos documentos enviados. RustFS: o minio/minio saiu do Docker Hub.
+  storage:
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    entrypoint:
+      - sh
+      - -c
+      - |
+        . /secrets/env.sh
+        export RUSTFS_ACCESS_KEY="$$MINIO_ACCESS_KEY" RUSTFS_SECRET_KEY="$$MINIO_SECRET_KEY"
+        exec /etc/rustfs/entrypoint.sh rustfs
+    volumes:
+      - storagedata:/data
+      - secrets:/secrets:ro
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:9000/health"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
   backend:
     image: wolfpackaiagents/wolfpack-studio-backend:${WOLFPACK_STUDIO_VERSION:-0.1.1}
     restart: unless-stopped
@@ -83,8 +144,15 @@ services:
         condition: service_completed_successfully
       postgres:
         condition: service_healthy
+      qdrant:
+        condition: service_healthy
+      storage:
+        condition: service_healthy
     environment:
       ENVIRONMENT: production
+      # Base de Conhecimento: vetores no Qdrant e documentos no armazenamento S3.
+      QDRANT_URL: http://qdrant:6333
+      MINIO_ENDPOINT: storage:9000
       INSTANCE_RUNTIME: docker
       # O backend fala com cada instância pelo nome, na rede abaixo (e não por uma porta do host).
       INSTANCE_GATEWAY: network
@@ -145,4 +213,6 @@ networks:
 
 volumes:
   pgdata:
+  qdrantdata:
+  storagedata:
   secrets:
