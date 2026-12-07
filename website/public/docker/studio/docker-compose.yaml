@@ -88,7 +88,7 @@ services:
       INSTANCE_RUNTIME: docker
       # O backend fala com cada instância pelo nome, na rede abaixo (e não por uma porta do host).
       INSTANCE_GATEWAY: network
-      INSTANCE_NETWORK_NAME: wolfpack-studio
+      INSTANCE_NETWORK_NAME: ${STUDIO_NETWORK_NAME:-wolfpack-studio}
     volumes:
       - secrets:/secrets:ro
       - /var/run/docker.sock:/var/run/docker.sock
@@ -138,7 +138,7 @@ services:
 networks:
   # As instâncias que o Studio cria entram nesta rede, com este nome fixo.
   instances:
-    name: wolfpack-studio
+    name: ${STUDIO_NETWORK_NAME:-wolfpack-studio}
 
 volumes:
   pgdata:
