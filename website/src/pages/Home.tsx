@@ -66,6 +66,25 @@ export default function Home() {
         </div>
       </header>
 
+      <section aria-labelledby="home-quickstart-heading">
+        <h2 id="home-quickstart-heading" className="text-2xl font-bold text-white mb-6">{t.home.quickstart}</h2>
+        <div className="grid md:grid-cols-2 gap-4">
+          {[
+            { path: "/installation", title: t.home.ampQuickstartTitle, description: t.home.ampQuickstartDesc },
+            { path: "/studio/quickstart", title: t.home.studioQuickstartTitle, description: t.home.studioQuickstartDesc },
+          ].map((entry) => (
+            <Link
+              key={entry.path}
+              to={entry.path}
+              className="block p-5 bg-gray-900 border border-gray-800 rounded-xl hover:border-amber-500/50 transition-all group"
+            >
+              <h3 className="font-semibold text-white group-hover:text-amber-400 transition-colors mb-2">{entry.title}</h3>
+              <p className="text-sm text-gray-400 leading-relaxed">{entry.description}</p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
       <section>
         <h2 className="text-2xl font-bold text-white mb-6">{t.home.framework}</h2>
         <div className="grid md:grid-cols-3 gap-4">
