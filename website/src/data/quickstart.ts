@@ -10,7 +10,7 @@ export const AMP_COMMAND =
   "curl -fsSL https://wolfpackai.io/docker/amp/docker-compose.yaml | docker compose -p wolfpack-amp -f - up -d";
 
 export const STUDIO_COMMAND =
-  "curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | docker compose -p wolfpack-studio -f - up -d";
+  "curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | STUDIO_NETWORK_NAME=wolfpack-studio-instances docker compose -p wolfpack-studio -f - up -d";
 
 export const AMP_UI_URL = "http://localhost:8080";
 export const AMP_API_URL = "http://localhost:8000";
@@ -26,19 +26,19 @@ docker compose -p wolfpack-amp down
 docker compose -p wolfpack-amp down -v`;
 
 export const STUDIO_STOP_COMMANDS = `# Stop
-docker compose -p wolfpack-studio down
+STUDIO_NETWORK_NAME=wolfpack-studio-instances docker compose -p wolfpack-studio down
 
 # Stop and erase all data
-docker compose -p wolfpack-studio down -v`;
+STUDIO_NETWORK_NAME=wolfpack-studio-instances docker compose -p wolfpack-studio down -v`;
 
 export const STUDIO_INSTANCES_STOP_COMMAND =
   "docker rm -f $(docker ps -aq --filter label=wolfpack.studio.managed=true)";
 
 export const STUDIO_PIN_VERSION_COMMAND =
-  "curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | WOLFPACK_STUDIO_VERSION=<version> docker compose -p wolfpack-studio -f - up -d";
+  "curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | STUDIO_NETWORK_NAME=wolfpack-studio-instances WOLFPACK_STUDIO_VERSION=<version> docker compose -p wolfpack-studio -f - up -d";
 
 export const STUDIO_PORT_COMMAND =
-  "curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | STUDIO_PORT=8091 docker compose -p wolfpack-studio -f - up -d";
+  "curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | STUDIO_NETWORK_NAME=wolfpack-studio-instances STUDIO_PORT=8091 docker compose -p wolfpack-studio -f - up -d";
 
 export const AMP_SDK_ONBOARDING = `KEY=$(docker exec wolfpack-amp-backend-1 cat /secrets/admin_api_key)
 

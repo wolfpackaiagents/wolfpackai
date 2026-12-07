@@ -2,14 +2,14 @@
 #
 # Um comando para subir (precisa de Docker com Compose v2):
 #
-#   curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | docker compose -p wolfpack-studio -f - up -d
+#   curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | STUDIO_NETWORK_NAME=wolfpack-studio-instances docker compose -p wolfpack-studio -f - up -d
 #
 # Depois:
 #   Interface .......... http://localhost:8090
 #   Entrar com ......... e-mail admin@example.com e a senha em:
 #                        docker exec wolfpack-studio-backend-1 cat /secrets/admin_password
-#   Parar .............. docker compose -p wolfpack-studio down
-#   Parar e apagar tudo  docker compose -p wolfpack-studio down -v
+#   Parar .............. STUDIO_NETWORK_NAME=wolfpack-studio-instances docker compose -p wolfpack-studio down
+#   Parar e apagar tudo  STUDIO_NETWORK_NAME=wolfpack-studio-instances docker compose -p wolfpack-studio down -v
 #   Parar as instâncias  docker rm -f $(docker ps -aq --filter label=wolfpack.studio.managed=true)
 #
 # Conectar ao AMP (opcional): em Configurações > Conexões AMP use a URL http://host.docker.internal:8000

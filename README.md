@@ -83,7 +83,7 @@ The interface is at `http://localhost:8080` and the API at
 `http://localhost:8000`. To start Wolfpack Studio, the visual agent builder:
 
 ```bash
-curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | docker compose -p wolfpack-studio -f - up -d
+curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | STUDIO_NETWORK_NAME=wolfpack-studio-instances docker compose -p wolfpack-studio -f - up -d
 ```
 
 Studio listens on `http://localhost:8090`. Details, credentials and security
