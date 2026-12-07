@@ -1,0 +1,145 @@
+# Wolfpack Studio: crie, teste e publique agentes de forma visual.
+#
+# Um comando para subir (precisa de Docker com Compose v2):
+#
+#   curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | docker compose -p wolfpack-studio -f - up -d
+#
+# Depois:
+#   Interface .......... http://localhost:8090
+#   Entrar com ......... e-mail admin@example.com e a senha em:
+#                        docker exec wolfpack-studio-backend-1 cat /secrets/admin_password
+#   Parar .............. docker compose -p wolfpack-studio down
+#   Parar e apagar tudo  docker compose -p wolfpack-studio down -v
+#   Parar as instâncias  docker rm -f $(docker ps -aq --filter label=wolfpack.studio.managed=true)
+#
+# Conectar ao AMP (opcional): em Configurações > Conexões AMP use a URL http://host.docker.internal:8000
+# e a chave de administrador do AMP. Detalhes: https://wolfpackai.io/studio/quickstart
+#
+# As chaves (senha do administrador, JWT, criptografia dos segredos, senha do banco) são geradas ao acaso
+# na primeira execução, ficam no volume `secrets` e nunca saem da sua máquina. Nada é preciso configurar.
+#
+# ATENÇÃO, segurança: para criar instâncias o backend usa o Docker da sua máquina pelo socket
+# /var/run/docker.sock, o que equivale a acesso de administrador a ela. Por isso a interface só escuta
+# em 127.0.0.1. Para expor na rede, ponha um proxy com HTTPS na frente e defina STUDIO_BIND_ADDRESS.
+#
+# Variáveis opcionais: STUDIO_PORT (8090), STUDIO_BIND_ADDRESS (127.0.0.1), STUDIO_ADMIN_EMAIL
+# (admin@example.com, só vale na primeira execução), WOLFPACK_STUDIO_VERSION.
+
+name: wolfpack-studio
+
+services:
+  # Gera as chaves uma única vez; nas execuções seguintes reaproveita as que já existem.
+  secrets:
+    image: alpine:3.20
+    restart: "no"
+    volumes:
+      - secrets:/secrets
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        hex() { head -c "$$1" /dev/urandom | od -An -tx1 | tr -d ' \n'; }
+        for f in postgres_password jwt_secret secrets_master_key minio_access_key minio_secret_key admin_password; do
+          [ -s "/secrets/$$f" ] || hex 32 > "/secrets/$$f"
+        done
+        # O que os serviços do Studio carregam no ambiente. Só referências: os valores ficam nos arquivos acima.
+        cat > /secrets/env.sh <<'EOF'
+        export DATABASE_URL="postgresql+psycopg://studio:$$(cat /secrets/postgres_password)@postgres:5432/studio"
+        export JWT_SECRET="$$(cat /secrets/jwt_secret)"
+        export SECRETS_MASTER_KEY="$$(cat /secrets/secrets_master_key)"
+        export MINIO_ACCESS_KEY="$$(cat /secrets/minio_access_key)"
+        export MINIO_SECRET_KEY="$$(cat /secrets/minio_secret_key)"
+        EOF
+        chmod 0444 /secrets/*
+
+  postgres:
+    image: postgres:16
+    restart: unless-stopped
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+    environment:
+      POSTGRES_USER: studio
+      POSTGRES_DB: studio
+      POSTGRES_PASSWORD_FILE: /secrets/postgres_password
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - secrets:/secrets:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "studio", "-d", "studio"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    image: wolfpackaiagents/wolfpack-studio-backend:${WOLFPACK_STUDIO_VERSION:-0.1.1}
+    restart: unless-stopped
+    # Root porque o socket do Docker pertence ao grupo `docker` no Linux (o número do grupo varia de
+    # máquina para máquina). O acesso ao socket já equivale a administrador, então não se perde isolamento.
+    user: "0:0"
+    depends_on:
+      secrets:
+        condition: service_completed_successfully
+      postgres:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      INSTANCE_RUNTIME: docker
+      # O backend fala com cada instância pelo nome, na rede abaixo (e não por uma porta do host).
+      INSTANCE_GATEWAY: network
+      INSTANCE_NETWORK_NAME: wolfpack-studio
+    volumes:
+      - secrets:/secrets:ro
+      - /var/run/docker.sock:/var/run/docker.sock
+    extra_hosts:
+      # As instâncias e o backend alcançam o AMP que roda na máquina por este nome (no Linux também).
+      - "host.docker.internal:host-gateway"
+    networks:
+      - default
+      - instances
+    command:
+      - sh
+      - -c
+      - |
+        . /secrets/env.sh
+        alembic upgrade head && exec uvicorn app.main:app --host 0.0.0.0 --port 8000
+
+  # Cria a conta do administrador com a senha gerada acima. Não faz nada se já existir uma conta.
+  bootstrap:
+    image: wolfpackaiagents/wolfpack-studio-backend:${WOLFPACK_STUDIO_VERSION:-0.1.1}
+    restart: "no"
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      ENVIRONMENT: production
+      STUDIO_ADMIN_EMAIL: ${STUDIO_ADMIN_EMAIL:-admin@example.com}
+    volumes:
+      - secrets:/secrets:ro
+    command:
+      - sh
+      - -c
+      - |
+        . /secrets/env.sh
+        python -m app.cli create-first-admin --email "$$STUDIO_ADMIN_EMAIL" --password-file /secrets/admin_password --if-missing
+
+  frontend:
+    image: wolfpackaiagents/wolfpack-studio-frontend:${WOLFPACK_STUDIO_VERSION:-0.1.1}
+    restart: unless-stopped
+    depends_on:
+      backend:
+        condition: service_healthy
+    environment:
+      BACKEND_UPSTREAM: backend:8000
+    ports:
+      - "${STUDIO_BIND_ADDRESS:-127.0.0.1}:${STUDIO_PORT:-8090}:80"
+
+networks:
+  # As instâncias que o Studio cria entram nesta rede, com este nome fixo.
+  instances:
+    name: wolfpack-studio
+
+volumes:
+  pgdata:
+  secrets:
