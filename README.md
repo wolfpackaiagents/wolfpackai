@@ -69,6 +69,26 @@ AMP provides trace exploration, dashboards, sessions, approvals, evaluations,
 guardrails, privacy controls, runtime mesh monitoring, scheduling, and channel
 management. The frontend is available in English and Brazilian Portuguese.
 
+## Quick Start with Docker
+
+With Docker (Compose v2) installed, one command starts the Agent Management
+Platform (AMP) from the published images. Random secrets are generated on the
+first run and kept in a Docker volume:
+
+```bash
+curl -fsSL https://wolfpackai.io/docker/amp/docker-compose.yaml | docker compose -p wolfpack-amp -f - up -d
+```
+
+The interface is at `http://localhost:8080` and the API at
+`http://localhost:8000`. To start Wolfpack Studio, the visual agent builder:
+
+```bash
+curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | docker compose -p wolfpack-studio -f - up -d
+```
+
+Studio listens on `http://localhost:8090`. Details, credentials and security
+notes are in the [Studio quickstart](https://wolfpackai.io/studio/quickstart).
+
 ## Run Locally
 
 Start the backend infrastructure and application:
