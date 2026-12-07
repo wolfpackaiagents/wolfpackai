@@ -177,6 +177,8 @@ const en = {
     ],
     stopTitle: "Stop and erase",
     stopDesc: "`down` keeps your accounts and projects for the next start. `down -v` also deletes the volumes, and with them every piece of Studio data.",
+    stopInstancesTitle: "Instances keep running",
+    stopInstancesDesc: "The instances you published are separate containers that the Studio created on your Docker, so `down` does not stop them. To stop and remove all of them:",
     updateTitle: "Update",
     updateDesc: "Run the same start command again. It downloads the current Compose file and recreates the containers whose image changed.",
     pinDesc: "To stay on a specific version, set `WOLFPACK_STUDIO_VERSION`:",

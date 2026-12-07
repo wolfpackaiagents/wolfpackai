@@ -179,6 +179,8 @@ const ptBR: Translations = {
     ],
     stopTitle: "Parar e apagar",
     stopDesc: "O `down` mantém contas e projetos para a próxima vez. O `down -v` também apaga os volumes e, com eles, todos os dados do Studio.",
+    stopInstancesTitle: "As instâncias continuam rodando",
+    stopInstancesDesc: "As instâncias que você publicou são contêineres separados, criados pelo Studio no seu Docker, então o `down` não os para. Para parar e remover todas:",
     updateTitle: "Atualizar",
     updateDesc: "Rode de novo o mesmo comando de subida. Ele baixa o arquivo Compose atual e recria os contêineres cuja imagem mudou.",
     pinDesc: "Para ficar numa versão específica, defina `WOLFPACK_STUDIO_VERSION`:",

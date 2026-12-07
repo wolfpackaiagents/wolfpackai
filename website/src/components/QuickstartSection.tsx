@@ -63,7 +63,7 @@ function PlatformCard({ id, tone, copy, command, url, docsPath }: PlatformCardPr
       </ul>
       <div className="mt-auto pt-6">
         <CodeBlock code={command} language="bash" title={t.quickstart.commandTitle} />
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between text-sm">
+        <div className="flex flex-col items-start gap-3 text-sm">
           <p className="text-zinc-500">
             {t.quickstart.opensAt} <code className="font-mono text-zinc-200">{url}</code>
           </p>

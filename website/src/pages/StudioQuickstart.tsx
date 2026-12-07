@@ -15,6 +15,7 @@ import {
   STUDIO_OPTIONAL_ENV,
   STUDIO_PIN_VERSION_COMMAND,
   STUDIO_PORT_COMMAND,
+  STUDIO_INSTANCES_STOP_COMMAND,
   STUDIO_STOP_COMMANDS,
 } from "../data/quickstart";
 
@@ -123,6 +124,9 @@ export default function StudioQuickstart() {
       <DocCard id="stop" title={s.stopTitle}>
         <CodeBlock code={STUDIO_STOP_COMMANDS} language="bash" title={s.stopTitle} />
         <p className="text-gray-400 leading-relaxed"><RichText text={s.stopDesc} /></p>
+        <h3 className="text-lg font-semibold text-white pt-2">{s.stopInstancesTitle}</h3>
+        <p className="text-gray-400 leading-relaxed"><RichText text={s.stopInstancesDesc} /></p>
+        <CodeBlock code={STUDIO_INSTANCES_STOP_COMMAND} language="bash" title={s.stopInstancesTitle} />
       </DocCard>
 
       <DocCard id="update" title={s.updateTitle}>

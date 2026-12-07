@@ -31,6 +31,9 @@ docker compose -p wolfpack-studio down
 # Stop and erase all data
 docker compose -p wolfpack-studio down -v`;
 
+export const STUDIO_INSTANCES_STOP_COMMAND =
+  "docker rm -f $(docker ps -aq --filter label=wolfpack.studio.managed=true)";
+
 export const STUDIO_PIN_VERSION_COMMAND =
   "curl -fsSL https://wolfpackai.io/docker/studio/docker-compose.yaml | WOLFPACK_STUDIO_VERSION=<version> docker compose -p wolfpack-studio -f - up -d";
 
